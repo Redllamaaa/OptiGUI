@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "*"
+    branches:
+      - legacy-release/26.4
 
 jobs:
   build:
@@ -28,9 +30,15 @@ jobs:
           name: jars
           path: dist
       - name: Fetch release tag
+        if: startsWith(github.ref, 'refs/tags/')
         run: git fetch origin $GITHUB_REF:$GITHUB_REF -f
       - name: Generate changelog
-        run: git for-each-ref $GITHUB_REF --format '%(contents)' > CHANGELOG.g.md
+        run: |
+          if [ "${{ startsWith(github.ref, 'refs/tags/') }}" = true ]; then
+            git for-each-ref $GITHUB_REF --format '%(contents)' > CHANGELOG.g.md
+          else
+            git log -1 --format=%B > CHANGELOG.g.md
+          fi
       - name: Load java version
         id: load-java-version
         uses: SebRollen/toml-action@v1.2.0
@@ -44,7 +52,7 @@ jobs:
           file: gradle/libs.versions.toml
           field: versions.optigui
       - name: Ensure git tag and mod version match
-        if: steps.load-mod-version.outputs.value != github.ref_name
+        if: startsWith(github.ref, 'refs/tags/') && steps.load-mod-version.outputs.value != github.ref_name
         run: |
           echo "git tag '$GITHUB_REF_NAME' doesn't match mod version '${{ steps.load-mod-version.outputs.value }}'"
           exit 1
@@ -60,7 +68,7 @@ jobs:
 
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-          name: OptiGUI ${{ github.ref_name }}
+          name: OptiGUI ${{ steps.load-mod-version.outputs.value }}
           files: |
             dist/!(*-@(dev|sources|javadoc)).jar
             dist/*-@(dev|sources|javadoc).jar
