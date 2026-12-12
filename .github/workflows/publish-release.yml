@@ -56,16 +56,9 @@ jobs:
         run: |
           echo "git tag '$GITHUB_REF_NAME' doesn't match mod version '${{ steps.load-mod-version.outputs.value }}'"
           exit 1
-      - name: Publish to GitHub, Modrinth, and CurseForge
+      - name: Publish to GitHub
         uses: Kir-Antipov/mc-publish@v3.3.1
         with:
-          modrinth-id: ${{ vars.MODRINTH_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: false
-
-          curseforge-id: ${{ vars.CURSEFORGE_ID }}
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
           name: OptiGUI ${{ steps.load-mod-version.outputs.value }}
